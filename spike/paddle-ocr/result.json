@@ -1,0 +1,137 @@
+{
+  "reference": "Kuendigung Mietvertrag - Az. 12 C 345/26\nSehr geehrte Frau Dr. Anna Schmidt,\ndie Mietsicherheit von 2.500,00 EUR wird auf das Konto\nDE89 3704 0044 0532 0130 00 bis zum 31.03.2027 zurueckgezahlt.\nRueckfragen an Herrn Mueller, +49 30 1234567.\nMit freundlichen Gruessen\nMario Rossi\nRossi Immobiliare S.r.l.",
+  "refHits": [
+    "AKTENZEICHEN:12 C 345/26",
+    "PERSON:Anna Schmidt",
+    "BETRAG:2.500,00 EUR",
+    "IBAN:DE89 3704 0044 0532 0130 00",
+    "DATUM:31.03.2027",
+    "PERSON:Mueller",
+    "TELEFON:+49 30 1234567",
+    "FIRMA:Rossi Immobiliare S.r.l."
+  ],
+  "rows": [
+    {
+      "model": "v6-tiny (multilingual, ~6 MB)",
+      "variant": "clean @2x",
+      "ms": 942,
+      "initMs": 1930,
+      "chars": 302,
+      "lines": 8,
+      "confidence": 0.9770161485833623,
+      "lowConfidenceLines": 0,
+      "cer": 0.0099,
+      "hits": 7,
+      "refHits": 8,
+      "recall": 0.875,
+      "missing": [
+        "FIRMA:Rossi Immobiliare S.r.l."
+      ],
+      "extra": [],
+      "text": "Kuendigung Mietvertrag - Az. 12 C 345/26\nSehr geehrte Frau Dr. Anna Schmidt,\ndie Mietsicherheit von 2.500,00 EUR wird auf das Konto\nDE89 3704 0044 0532 0130 00 bis zum 31.03.2027 zurueckgezahIt.\nRueckfragen an Herrn Mueller, +49 30 1234567.\nMit freundlichen Gruessen\nMario Rossi\nRossi lmmobiliare S.r.."
+    },
+    {
+      "model": "v6-tiny (multilingual, ~6 MB)",
+      "variant": "scan @2x (grau, Rauschen, 1,2°, blur)",
+      "ms": 768,
+      "initMs": 1930,
+      "chars": 297,
+      "lines": 8,
+      "confidence": 0.9535961765867622,
+      "lowConfidenceLines": 0,
+      "cer": 0.0231,
+      "hits": 8,
+      "refHits": 8,
+      "recall": 0.875,
+      "missing": [
+        "IBAN:DE89 3704 0044 0532 0130 00"
+      ],
+      "extra": [
+        "TELEFON:0044 053201300"
+      ],
+      "text": "Kuendigung Mietvertrag - Az. 12 C 345/26\nSehr geehrte Frau Dr. Anna Schmidt,\ndie Mietsicherheit von 2.500,00 EUR wird auf das Konto\nDE89 3704 0044 053201300 is zum 31.03.2027 urueckgezahit\nRueckfragen an Herrn Mueller, +49 30 1234567.\nMit freundlichen Gruessen\nMario Rossi\nRossi Immobiliare S.r.l."
+    },
+    {
+      "model": "v6-tiny (multilingual, ~6 MB)",
+      "variant": "niedrig @1x",
+      "ms": 644,
+      "initMs": 1930,
+      "chars": 303,
+      "lines": 8,
+      "confidence": 0.9655745807746645,
+      "lowConfidenceLines": 0,
+      "cer": 0.0066,
+      "hits": 7,
+      "refHits": 8,
+      "recall": 0.875,
+      "missing": [
+        "FIRMA:Rossi Immobiliare S.r.l."
+      ],
+      "extra": [],
+      "text": "Kuendigung Mietvertrag - Az. 12 C 345/26\nSehr geehrte Frau Dr. Anna Schmidt,\ndie Mietsicherheit von 2.500,00 EUR wird auf das Konto\nDE89 3704 0044 0532 0130 00 bis zum 31.03.2027 zurueckgezahlt.\nRueckfragen an Herrn Mueller, +49 30 1234567.\nMit freundlichen Gruessen\nMario Rossi\nRossi lmmobiliare S.r.I."
+    },
+    {
+      "model": "v5-latin (mobil, ~18 MB)",
+      "variant": "clean @2x",
+      "ms": 2323,
+      "initMs": 1231,
+      "chars": 240,
+      "lines": 5,
+      "confidence": 0.9884949639763091,
+      "lowConfidenceLines": 0,
+      "cer": 0.2079,
+      "hits": 7,
+      "refHits": 8,
+      "recall": 0.875,
+      "missing": [
+        "FIRMA:Rossi Immobiliare S.r.l."
+      ],
+      "extra": [],
+      "text": "Kuendigung Mietvertrag - Az. 12 C 345/26\nSehr geehrte Frau Dr. Anna Schmidt,\ndie Mietsicherheit von 2.500,00 EUR wird auf das Konto\nDE89 3704 0044 0532 0130 00 bis zum 31.03.2027 zurueckgezahlt.\nRueckfragen an Herrn Mueller, +49 30 1234567."
+    },
+    {
+      "model": "v5-latin (mobil, ~18 MB)",
+      "variant": "scan @2x (grau, Rauschen, 1,2°, blur)",
+      "ms": 1824,
+      "initMs": 1231,
+      "chars": 250,
+      "lines": 8,
+      "confidence": 0.9057295115071136,
+      "lowConfidenceLines": 2,
+      "cer": 0.1782,
+      "hits": 4,
+      "refHits": 8,
+      "recall": 0.5,
+      "missing": [
+        "BETRAG:2.500,00 EUR",
+        "IBAN:DE89 3704 0044 0532 0130 00",
+        "DATUM:31.03.2027",
+        "FIRMA:Rossi Immobiliare S.r.l."
+      ],
+      "extra": [],
+      "text": "Kuendigung Mietvertrag - Az. 12 C 345/26\nSehr geehrte Frau Dr. Anna Schmidt,\ndie Mietsicherheit vo 2.50,00 EUR wird af das Kont\nDE9 u ckezat.\nRueckfragen an Herrn Mueller, +49 30 1234567.\nMit freundlichen Gruessen\nMario Rossi\nRossi Immobiliare S.r.I."
+    },
+    {
+      "model": "v5-latin (mobil, ~18 MB)",
+      "variant": "niedrig @1x",
+      "ms": 2015,
+      "initMs": 1231,
+      "chars": 233,
+      "lines": 5,
+      "confidence": 0.8478176923922772,
+      "lowConfidenceLines": 2,
+      "cer": 0.231,
+      "hits": 5,
+      "refHits": 8,
+      "recall": 0.625,
+      "missing": [
+        "PERSON:Anna Schmidt",
+        "BETRAG:2.500,00 EUR",
+        "FIRMA:Rossi Immobiliare S.r.l."
+      ],
+      "extra": [],
+      "text": "Kuendigung Mietvertrag - Az. 12 C 345/26\nSehr te rau Dr. Anna Schmidt,\ndie Mietsicherheit von 2.500,00 UR wird auf das Konto\nDE89 3704 0044 0532 0130 00 bis zum 31.03.2027 zurueckgezahlt.\nRueckfragen an Herrn Mueller, +49 30 1234567."
+    }
+  ],
+  "wallMs": 13289
+}

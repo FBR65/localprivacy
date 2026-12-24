@@ -248,6 +248,34 @@ R    Firma        Rossi Immobiliare S.r.l.
   eine native Tabelle mit `<th scope>`; die Checkboxen haben Labels über
   `_label` + `_hideLabel`.
 
+## Spike: PaddleOCR (gemessen, nicht integriert)
+
+Frage war, ob OCR das PDF-Problem löst (gescannte Seiten). Aufbau und Rohdaten in
+[`spike/paddle-ocr/`](spike/paddle-ocr/RESULT.md); eigenes `package.json`, weil
+`ppu-paddle-ocr` ONNX Runtime ≥ 1.23.2 verlangt und `gliner` 1.19.2 pinnt.
+
+| Modell | Variante | ms/Seite | CER | Recall (Lauf 1) |
+|---|---|---:|---:|---:|
+| v6-tiny (6 MB) | clean @2x | 942 | 1,0 % | 88 % |
+| v6-tiny (6 MB) | simulierter Scan | 768 | 2,3 % | 88 % |
+| v5-latin (18 MB) | clean @2x | 2323 | 20,8 % | 88 % |
+| v5-latin (18 MB) | simulierter Scan | 1824 | 17,8 % | 50 % |
+
+Zwei Befunde, die die Entscheidung tragen:
+
+1. Das als „Deutsch/Latein" ausgewiesene Modell ist auf diesem Dokument deutlich
+   schlechter (bricht die Seite nach Zeile 5 ab, verliert den Personennamen).
+2. **OCR macht den Fehler unsichtbar.** Im Scan-Lauf verliert die IBAN eine Ziffer;
+   die Prüfsumme schlägt fehl, es entsteht kein Treffer, stattdessen greift die
+   Telefon-Regel (`0044 053201300`). Trefferzahl und Recall sehen unauffällig aus,
+   die Konfidenz lag bei 0,95 — keine Warnung. Eine halb erkannte IBAN bleibt im
+   Text und geht an die KI.
+
+Ergebnis: **nicht als stiller Fallback integrieren.** Wenn, dann als ausdrücklich
+eingeschalteter Modus mit Kennzeichnung, Review-Sperre, sichtbarer Konfidenz und
+einer zweiten Prüfung, die auch ungültige Prüfsummen als verdächtig meldet.
+Grenzen der Messung: ein Dokument, eine Seite, kein echter Papierscan.
+
 ## Bekannte Grenzen (bewusst offen)
 
 - Kein OCR. Gescannte PDFs werden als „Seiten mit kaum Text“ gemeldet.

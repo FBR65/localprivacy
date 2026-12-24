@@ -549,6 +549,7 @@ LocalPrivacy/
 │   │   └── paths.js                    Pfad-Auflösung + Ausbruchsschutz (Server)
 │   └── ui/app.js              Zustand und Interaktion
 ├── .github/workflows/ci.yml   Tests, Build, Größenprüfung für dist/
+├── spike/paddle-ocr/          Mess-Spike OCR (eigenes package.json, nicht Teil der App)
 ├── tests/                     97 Tests + Fixtures (PDF/DOCX)
 ├── scripts/
 │   ├── fetch-model.mjs        Gewichte + Tokenizer, mit SHA-256-Manifest
@@ -661,7 +662,9 @@ Das ist eine technische Zuordnung, keine Rechtsberatung.
   auf TypeScript).
 - Barrierefreiheits-Audit der Gesamtseite (axe/Lighthouse), nicht nur der
   Einzelkomponenten.
-- OCR-Pfad für gescannte PDFs, optional und ausdrücklich offline.
+- OCR-Pfad für gescannte PDFs: gemessen (6-MB-Modell, ~1 % Zeichenfehler), aber
+  bewusst nicht integriert — OCR macht Erkennungsfehler unsichtbar, siehe
+  [`spike/paddle-ocr/RESULT.md`](spike/paddle-ocr/RESULT.md).
 - Zweiter Modell-Slot (z. B. ein auf deutsche Rechts- und HR-Texte feinjustiertes
   GLiNER) mit Vergleichsmessung.
 - Evaluationskorpus aus echten Dokumenten, um Recall/Precision pro Entitätstyp

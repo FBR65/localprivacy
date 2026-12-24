@@ -1,0 +1,13 @@
+{
+  "name": "spike-paddle-ocr",
+  "private": true,
+  "type": "module",
+  "description": "Mess-Spike: PaddleOCR im Browser gegen ein gerastertes deutsches PDF. Kein Teil der Anwendung.",
+  "scripts": { "dev": "vite --port 5199" },
+  "dependencies": {
+    "ppu-paddle-ocr": "^6.12.0",
+    "onnxruntime-web": "^1.23.2",
+    "pdfjs-dist": "^6.5.438"
+  },
+  "devDependencies": { "vite": "^7.1.0" }
+}
