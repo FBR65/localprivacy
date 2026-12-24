@@ -50,7 +50,7 @@ Treffer dabei verworfen) — 9 Etiketten, 0 Reste, 0 fremde Requests, 0 Errors,
 ## Gauntlet — letzter frischer Lauf
 
 Alles unten stammt aus Läufen **nach** der letzten Code-Änderung.
-Source-State: Tree-Hash `3733452da352217c335806fa33832b21e88148d1c2a6be2815c6a9755077cabf`
+Source-State: Tree-Hash `808f85bd3d8de7f242a25f7f35aa7eb2b6c1c3cd3990edd064476d2634951335`
 (sha256 über `sha256sum` aller Dateien in `src/ scripts/ tests/ bin/ index.html
 package.json vite.config.js`). Umgebung: Node v24.18.1, npm 11.16.0,
 Chromium 161.0.8219.4 (Playwright 1.66.1), Linux Mint.
@@ -95,9 +95,10 @@ localprivacy serve --no-open  → 127.0.0.1:4199
 ### Browserlauf im Detail (`artifacts/browser-report.json`)
 
 ```
-controls:ready    {"manualType":"PERSON","provider":"wasm","threshold":0.25,"manualOptions":12}
+controls:ready    {"manualType":"PERSON","provider":"wasm","threshold":0.25,
+                    "manualOptions":12,"models":1}
 import:docx       kuendigung.docx · DOCX · 295 Zeichen (7 Zeilen, Läufe zusammengefügt)
-scan:done         9 Bereiche · Lauf 1: 8 · Lauf 2: 2 · nur im Merge: 8 · 13,9 s
+scan:done         9 Bereiche · Lauf 1: 8 · Lauf 2: 2 · nur im Merge: 8 · 5,7 s
 pseudonymize      272 Zeichen, 9 Etiketten
 manual:mark       "Mario Rossi" markiert -> im pseudonymisierten Text entfernt
 restore           9 Etiketten zurückgesetzt, 0 verbleibend
@@ -177,7 +178,20 @@ R    Firma        Rossi Immobiliare S.r.l.
     `gliner` die „bundle“-Variante von `onnxruntime-web/webgpu` importiert. Der
     Alias auf die schlanke Variante plus eigenes Ausliefern unter `/ort/` hat das
     entfernt.
-14. **`--version` startete den Server.** Die Flag-Prüfung lag hinter dem
+14. **Dev-Server: Lauf 2 fiel stillschweigend aus.** Symptom: `Lauf 2: 0` in
+    272 ms, keine Fehlermeldung. Ursache: `optimizeDeps.exclude` für
+    `@xenova/transformers` — ohne Voroptimierung bleibt `env.backends.onnx`
+    undefiniert und der Tokenizer scheitert mit „Cannot read properties of
+    undefined (reading 'registerBackend')“. Im Build trat das nicht auf, deshalb
+    fiel es erst beim Verifizieren gegen `npm run dev` auf. Fix: `include`
+    statt `exclude`; der Browserlauf prüft jetzt zusätzlich `models > 0`.
+15. **`dist/` allein ist nicht lauffähig.** Nach der Trennung von `dist/` und
+    `data/` blendet nur noch der eigene Server `/models`, `/ort`, `/pdfjs` ein.
+    Ein beliebiger statischer Server meldet daher „kein Modell gefunden“ — die
+    Meldung im UI zeigte zusätzlich noch den alten Pfad `public/models/`. Beides
+    korrigiert (Text nennt jetzt `localprivacy setup`), in README und
+    Fehlerbehebung dokumentiert.
+16. **`--version` startete den Server.** Die Flag-Prüfung lag hinter dem
     `switch`-Statement; `--version` fiel in den Default-Zweig `serve`. Reihenfolge
     korrigiert, `--help`/`--version` werden vor der Befehlsauswertung behandelt.
 
@@ -196,8 +210,10 @@ R    Firma        Rossi Immobiliare S.r.l.
   werden im Browser-Build nicht genutzt; npm blockiert deren Install-Skripte.
   Lizenzhinweise sind in `THIRD_PARTY-NOTICES.md` gepflegt (MIT-Projekt, KoliBri
   unverändert unter EUPL-1.2 einbezogen), aber nicht anwaltlich geprüft.
-- **Git**: kein `git init` (nicht angefordert). Mutanten-Restores sind durch
-  erneutes Ausführen der Suite belegt, nicht durch `git diff`.
+- **Git**: Repository initialisiert (`main`, ein Commit, 49 Dateien, 660 KB).
+  Mutanten-Restores sind damit per `git diff` prüfbar. CI-Workflow
+  (`.github/workflows/ci.yml`) führt Tests, Build und eine Größenprüfung für
+  `dist/` aus; der Browserlauf läuft bewusst nicht in CI (braucht 385 MB `data/`).
 - **Barrierefreiheits-Audit**: KoliBri liefert WCAG-konforme Komponenten, aber ich
   habe kein axe/Lighthouse-Audit der Gesamtseite gefahren. Die Treffer-Tabelle ist
   eine native Tabelle mit `<th scope>`; die Checkboxen haben Labels über
