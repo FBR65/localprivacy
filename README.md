@@ -6,6 +6,8 @@ Wiederherstellung. Kein Text, kein Name und kein Etikett verlässt das Gerät.
 
 MIT · Node ≥ 22.12 · Oberfläche: KoliBri · Verteilung über GitHub
 
+Repository: <https://github.com/FBR65/localprivacy>
+
 > Kein npm-Publish. Das Projekt wird aus dem Repository gebaut oder geklont und
 > lokal gestartet; `bin/localprivacy.mjs` steht nach `npm link` als `localprivacy`
 > zur Verfügung.
@@ -121,7 +123,7 @@ Mapping.
 ### Aus dem Repository
 
 ```bash
-git clone <repo-url> localprivacy
+git clone https://github.com/FBR65/localprivacy.git
 cd localprivacy
 npm install
 npm run setup        # einmalig: Modell + Laufzeit-Assets nach ./data (~385 MB)

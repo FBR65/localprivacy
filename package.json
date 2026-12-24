@@ -7,6 +7,10 @@
     "name": "FBR65",
     "email": "fbr65@duck.com"
   },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/FBR65/localprivacy.git"
+  },
   "keywords": [
     "privacy",
     "pseudonymization",
