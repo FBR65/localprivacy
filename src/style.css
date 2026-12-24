@@ -1,0 +1,127 @@
+/* Layout und die wenigen eigenen Elemente (Statistik-Kacheln, Treffer-Tabelle).
+   Alles andere — Buttons, Felder, Alerts, Badges — kommt aus dem KoliBri-Theme. */
+
+:root {
+  --lp-bg: #f5f6fb;
+  --lp-ink: #1a2040;
+  --lp-muted: #5b6478;
+  --lp-line: #dde0ec;
+  --lp-accent: #4d31c6;
+  --lp-accent-soft: #ece8ff;
+  --lp-green: #0a6b58;
+  --lp-green-soft: #dff4ec;
+  --lp-amber: #8a4b00;
+  --lp-amber-soft: #fff0d6;
+  --lp-red: #a01b3c;
+  --lp-blue-soft: #e8f0ff;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0 auto;
+  padding: clamp(12px, 3vw, 34px);
+  max-width: 1080px;
+  background: var(--lp-bg);
+  color: var(--lp-ink);
+  font: 16px/1.5 system-ui, -apple-system, sans-serif;
+}
+
+kol-heading,
+kol-card,
+kol-alert,
+kol-details { display: block; margin: 16px 0; }
+
+.kopf {
+  display: flex;
+  gap: 16px;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+
+.sub { margin: 4px 0 0; color: var(--lp-muted); font-size: 14px; }
+
+h3 { font-size: 15px; margin: 18px 0 6px; color: var(--lp-accent); }
+
+.row { display: flex; gap: 12px; align-items: flex-end; flex-wrap: wrap; margin: 12px 0; }
+.row > * { margin: 0; }
+
+.muted { color: var(--lp-muted); font-size: 13px; }
+.hint { color: var(--lp-muted); font-size: 13px; }
+.status { min-height: 1.2em; margin: 6px 0 0; font-size: 14px; color: var(--lp-muted); }
+.status.warn { color: var(--lp-amber); font-weight: 600; }
+.status.error { color: var(--lp-red); font-weight: 600; }
+.status.ok { color: var(--lp-green); font-weight: 600; }
+
+.stats { display: flex; gap: 8px; flex-wrap: wrap; margin: 6px 0 14px; }
+.stat {
+  border: 1px solid var(--lp-line);
+  border-radius: 12px;
+  padding: 9px 13px;
+  background: #fbfbff;
+  font-size: 14px;
+  min-width: 104px;
+}
+.stat b { display: block; font-size: 22px; line-height: 1.1; letter-spacing: -0.02em; }
+.stat.only-r b { color: var(--lp-accent); }
+.stat.only-g b { color: var(--lp-green); }
+.stat.both b { color: var(--lp-amber); }
+.stat.only-m b { color: #12408e; }
+
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+@media (max-width: 700px) { .grid2 { grid-template-columns: 1fr; } }
+
+.hits { list-style: none; margin: 0; padding: 0; font-size: 14px; max-height: 230px; overflow: auto; }
+.hits li {
+  padding: 5px 0;
+  border-bottom: 1px solid #f0f0f8;
+  display: flex;
+  gap: 8px;
+  justify-content: space-between;
+}
+.hits .val { font-family: ui-monospace, monospace; overflow-wrap: anywhere; }
+
+table.treffer { width: 100%; border-collapse: collapse; font-size: 14px; }
+table.treffer th {
+  text-align: left;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--lp-muted);
+  background: #f7f7fd;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--lp-line);
+}
+table.treffer td { padding: 6px 10px; border-bottom: 1px solid #f0f0f8; vertical-align: middle; }
+table.treffer td.wert { font-family: ui-monospace, monospace; overflow-wrap: anywhere; }
+table.treffer td.typ { color: var(--lp-muted); font-size: 12px; white-space: nowrap; }
+table.treffer td.score { font-variant-numeric: tabular-nums; color: var(--lp-muted); text-align: right; }
+table.treffer kol-input-checkbox { display: inline-block; }
+kol-badge { display: inline-block; }
+
+.pill {
+  display: inline-block;
+  border-radius: 999px;
+  padding: 1px 8px;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.pill.r { background: var(--lp-accent-soft); color: var(--lp-accent); }
+.pill.g { background: var(--lp-green-soft); color: var(--lp-green); }
+.pill.b { background: var(--lp-amber-soft); color: var(--lp-amber); }
+.pill.m { background: var(--lp-blue-soft); color: #12408e; }
+
+code {
+  background: var(--lp-accent-soft);
+  color: var(--lp-accent);
+  border-radius: 5px;
+  padding: 1px 5px;
+  font-size: 13px;
+}
+
+footer { color: var(--lp-muted); font-size: 13px; margin: 22px 0 40px; }
+
+[hidden] { display: none !important; }

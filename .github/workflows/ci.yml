@@ -1,0 +1,41 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Abhängigkeiten installieren
+        run: npm ci
+
+      # Die Testdateien (PDF/DOCX) liegen im Repo; die Import-Tests laufen ohne
+      # Modellgewichte. Lauf 2 wird hier nicht ausgeführt — der Browserlauf
+      # braucht `data/` (385 MB) und ist deshalb lokal vorgesehen.
+      - name: Unit-Tests
+        run: npm test
+
+      - name: Build
+        run: npm run build
+
+      - name: Build-Größe prüfen (Schutz vor versehentlich eingebetteten Assets)
+        run: |
+          size=$(du -sm dist | cut -f1)
+          echo "dist: ${size} MB"
+          if [ "$size" -gt 40 ]; then
+            echo "::error::dist ist ${size} MB — vermutlich sind Binärdateien hineingeraten."
+            exit 1
+          fi

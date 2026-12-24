@@ -1,0 +1,81 @@
+{
+  "name": "localprivacy",
+  "version": "0.1.0",
+  "description": "Lokale Pseudonymisierung für KI-Chats: deterministische Regeln + GLiNER (ONNX), beide auf dem Originaltext, mit Merge und Reversibilität.",
+  "license": "MIT",
+  "author": {
+    "name": "FBR65",
+    "email": "fbr65@duck.com"
+  },
+  "keywords": [
+    "privacy",
+    "pseudonymization",
+    "pii",
+    "anonymization",
+    "ner",
+    "gliner",
+    "onnx",
+    "webgpu",
+    "wasm",
+    "offline",
+    "local-first",
+    "kolibri"
+  ],
+  "engines": {
+    "node": ">=22.12"
+  },
+  "bin": {
+    "localprivacy": "./bin/localprivacy.mjs"
+  },
+  "type": "module",
+  "files": [
+    "bin",
+    "dist",
+    "src",
+    "index.html",
+    "vite.config.js",
+    "scripts",
+    "License",
+    "THIRD_PARTY-NOTICES.md",
+    "README.md",
+    "PACKAGING.md",
+    "SPEC.md",
+    "EVIDENCE.md"
+  ],
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview --port 4173",
+    "prepack": "npm run build",
+    "start": "node bin/localprivacy.mjs",
+    "setup": "node bin/localprivacy.mjs setup",
+    "doctor": "node bin/localprivacy.mjs doctor",
+    "test": "vitest run",
+    "test:coverage": "vitest run --coverage",
+    "test:watch": "vitest",
+    "model:fetch": "node scripts/fetch-model.mjs",
+    "assets:copy": "node scripts/copy-assets.mjs",
+    "setup:local": "npm run assets:copy && npm run model:fetch",
+    "verify": "npm run test && npm run build",
+    "verify:browser": "node scripts/verify-browser.mjs",
+    "probe:labels": "node scripts/probe-labels.mjs",
+    "probe:sanity": "node scripts/probe-sanity.mjs",
+    "mutate": "node scripts/mutate.mjs",
+    "fixtures": "node scripts/make-fixtures.mjs"
+  },
+  "dependencies": {
+    "@public-ui/components": "^5.0.0",
+    "@public-ui/theme-default": "^5.0.0",
+    "@xenova/transformers": "2.17.2",
+    "gliner": "0.0.19",
+    "onnxruntime-web": "1.19.2",
+    "pdfjs-dist": "^6.5.438"
+  },
+  "devDependencies": {
+    "@vitest/coverage-v8": "3.2.4",
+    "jsdom": "^31.3.0",
+    "playwright": "1.66.1",
+    "vite": "^7.1.0",
+    "vitest": "^3.2.0"
+  }
+}
