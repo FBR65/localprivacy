@@ -38,7 +38,7 @@ markiert der Mensch nach.
 1. [Projektstatus](#projektstatus)
 2. [Problem](#problem)
 3. [Funktionsweise](#funktionsweise)
-4. [Schnellstart](#schnellstart)
+4. [Schnellstart](#schnellstart) · [Repository](#aus-dem-repository) · [Entwicklung](#entwicklung) · [Docker](#mit-docker) · [Kommandos](#kommandos)
 5. [Bedienung](#bedienung)
 6. [Architektur](#architektur)
 7. [Erkennung im Detail](#erkennung-im-detail)
@@ -186,7 +186,7 @@ docker run -p 127.0.0.1:4173:4173 --userns=keep-id \
   -v "$PWD/data/models:/app/data/models" localprivacy:slim
 ```
 
-Zwei Punkte, die man beim Container leicht falsch macht:
+Vier Punkte, die man beim Container leicht falsch macht:
 
 - **Nur `data/models` einhängen**, nie `/app/data`. Ein Mount auf das ganze
   Verzeichnis verdeckt `data/ort` und `data/pdfjs`; dann liefert der Server 404
@@ -488,7 +488,7 @@ Modell zu verlassen.
 ## Tests und Qualitätssicherung
 
 ```bash
-npm test                # 87 Unit-Tests, 10 Dateien
+npm test                # 97 Unit-Tests, 11 Dateien
 npm run test:coverage   # Coverage (src/core: 85 % Statements, 81 % Branches)
 npm run mutate          # 12 handgeschriebene Mutanten — alle müssen sterben
 npm run fixtures        # Testdateien (PDF/DOCX) reproduzierbar neu erzeugen
@@ -505,6 +505,15 @@ Was die Ebenen abdecken:
 | Mutationstests | ob die Tests überhaupt etwas feststellen (Rangfolge, Wortgrenzen, DTD-Schutz, Kompressionsprüfung …) |
 | Browserlauf | Import (PDF/DOCX), drei Läufe, manuelles Nachmarkieren, Restore, Null-Netzwerk, UI-Controls |
 | Messskripte | Prompt-Set, Schwelle, Backend-Wahl — die Grundlage der Defaults |
+
+Der Browserlauf funktioniert gegen jede Auslieferungsart — Quellbaum, CLI und
+Container:
+
+```bash
+npm run verify:browser                                        # preview, Port 4173
+npm run verify:browser -- --url=http://127.0.0.1:5180         # Dev-Server
+npm run verify:browser -- --url=http://127.0.0.1:4173         # laufender Container
+```
 
 `npm run verify:browser` erwartet einen laufenden Server:
 
@@ -533,9 +542,11 @@ LocalPrivacy/
 │   │   ├── gliner.js chunk.js postfilter.js labels.js   Lauf 2
 │   │   ├── merge.js pipeline.js        Lauf 3
 │   │   ├── pseudonymize.js restore.js  Etiketten und Rückweg
-│   │   └── extract.js                  Dokumentimport
+│   │   ├── extract.js                  Dokumentimport
+│   │   └── paths.js                    Pfad-Auflösung + Ausbruchsschutz (Server)
 │   └── ui/app.js              Zustand und Interaktion
-├── tests/                     87 Tests + Fixtures (PDF/DOCX)
+├── .github/workflows/ci.yml   Tests, Build, Größenprüfung für dist/
+├── tests/                     97 Tests + Fixtures (PDF/DOCX)
 ├── scripts/
 │   ├── fetch-model.mjs        Gewichte + Tokenizer, mit SHA-256-Manifest
 │   ├── copy-assets.mjs        ONNX-WASM, PDF.js-Worker, Standardfonts
@@ -561,7 +572,6 @@ LocalPrivacy/
 | `npm run preview` | Build lokal ausliefern, Port 4173 |
 | `npm start` | CLI-Server starten (wie `localprivacy`) |
 | `npm run setup` | Assets + Modell herunterladen (einziger Netzwerkzugriff auf fremde Origins) |
-| `npm start` | CLI-Server starten (wie `localprivacy`) |
 | `npm run doctor` | Installation prüfen |
 | `npm run setup:local` | dasselbe wie `npm run setup` (Quellbaum-Name) |
 | `npm pack` | Tarball bauen (`prepack` baut `dist/`); ~4 MB |
@@ -590,6 +600,9 @@ LocalPrivacy/
 | Restore setzt nichts zurück | Mapping existiert nur im aktuellen Tab. Nach Neuladen muss neu gescannt werden. |
 | Etiketten werden nicht erkannt | Die KI hat sie verändert. `canonicalizeTags` repariert Format und einige Aliase; der Rest wird als „unbekannt“ gemeldet. |
 | Änderungen an `index.html` wirken nicht | KoliBri-Properties müssen über `_`-Präfixe gesetzt werden; `<option>`-Kinder ignoriert `kol-select`. |
+| Im Container „kein Modell gefunden“ | Bei `BAKE_MODEL=false` nur `data/models` einhängen und zuvor `model:fetch` ausführen. |
+| Im Container 404 auf Worker/WASM, PDF-Import hängt | Ein Volume auf `/app/data` verdeckt die gebackenen Assets `ort/` und `pdfjs/`. Nur `data/models` mounten. |
+| Container darf nicht in das Volume schreiben | Podman rootless: `--userns=keep-id` (Dateien bleiben dem eigenen Konto zugeordnet), nicht `:U`. |
 
 ---
 
