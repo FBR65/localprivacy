@@ -271,10 +271,10 @@ Zwei Befunde, die die Entscheidung tragen:
    die Konfidenz lag bei 0,95 — keine Warnung. Eine halb erkannte IBAN bleibt im
    Text und geht an die KI.
 
-Ergebnis: **nicht als stiller Fallback integrieren.** Wenn, dann als ausdrücklich
-eingeschalteter Modus mit Kennzeichnung, Review-Sperre, sichtbarer Konfidenz und
-einer zweiten Prüfung, die auch ungültige Prüfsummen als verdächtig meldet.
-Grenzen der Messung: ein Dokument, eine Seite, kein echter Papierscan.
+**Entscheidung: nicht integriert** (Spec-Nachtrag 3 in [`SPEC.md`](SPEC.md)); der
+Spike bleibt als wiederholbare Messung im Repo. Bedingungen für eine Neubewertung
+sind dort festgehalten. Grenzen der Messung: ein Dokument, eine Seite, kein echter
+Papierscan.
 
 ## Bekannte Grenzen (bewusst offen)
 

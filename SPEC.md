@@ -120,3 +120,37 @@ laufen auf dem **Originaltext**, ihre Treffer werden zusammengeführt.
    - `kol-select` benötigt `_options` als Objektliste; `<option>`-Kinder werden
      ignoriert.
    - `kol-input-file` liefert im `onChange` eine **FileList**, kein `File`.
+
+## Nachtrag 3: OCR für gescannte PDFs — gemessen, verworfen (24.12.2026)
+
+**Frage:** Löst PaddleOCR (`ppu-paddle-ocr`, ONNX) das Problem gescannter PDFs?
+
+**Entscheidung: nein, nicht integriert.**
+
+Grundlage: [`spike/paddle-ocr/RESULT.md`](spike/paddle-ocr/RESULT.md). Gemessen
+wurde mit einem gerasterten deutschen Anschreiben (clean, simulierter Scan, 72 dpi)
+und zwei Modellsätzen; ausgewertet gegen die Textebene des PDFs **und** gegen
+`scanDeterministic()`.
+
+Ausschlaggebend war nicht die Erkennungsqualität — die trägt (6-MB-Modell, ~0,8 s
+pro Seite, 1–2 % Zeichenfehler) — sondern die Fehlerrichtung:
+
+- Im Scan-Lauf verliert die IBAN eine Ziffer. Die Prüfsumme schlägt fehl, es
+  entsteht **kein Treffer**, stattdessen greift die Telefon-Regel
+  (`0044 053201300`). Trefferzahl und Recall bleiben unauffällig.
+- Die Konfidenz lag bei 0,95, keine Zeile unter 0,8 — **keine Warnung**.
+- Damit ersetzt OCR den ehrlichen Zustand („Seite nicht lesbar → Warnung") durch
+  einen unehrlichen („gelesen, aber still falsch"). Für ein Werkzeug, das
+  Vertraulichkeit zusagt, ist das die teurere Richtung.
+
+**Bedingungen für eine Neubewertung** (alle vier, nicht drei):
+
+1. Evaluationskorpus mit echten Papierscans (Moiré, Falze, Mehrspaltigkeit) statt
+   eines gerenderten PDFs.
+2. Verdachtsbasierte Zweitprüfung, die auch **ungültige** Prüfsummen als
+   verdächtig meldet — ohne sie ist der Fehler oben nicht sichtbar.
+3. Kennzeichnung des OCR-Anteils im Text plus Review-Sperre vor dem Kopieren.
+4. Sichtbare Zeilen-Konfidenz als Signal, nicht als Freispruch.
+
+Der Spike bleibt im Repo (`spike/paddle-ocr/`, eigenes `package.json`), damit die
+Messung wiederholbar ist, ohne die Abhängigkeiten des Hauptprojekts anzufassen.
