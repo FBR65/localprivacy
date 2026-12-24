@@ -50,7 +50,7 @@ Treffer dabei verworfen) — 9 Etiketten, 0 Reste, 0 fremde Requests, 0 Errors,
 ## Gauntlet — letzter frischer Lauf
 
 Alles unten stammt aus Läufen **nach** der letzten Code-Änderung.
-Source-State: Tree-Hash `22efe865ade27e9b08c0321880691f1992e708b23479712851d58ceb7386a5a6`
+Source-State: Tree-Hash `2b201a76dd06045e88259b371108aecedc992ce1d2d3e83a4a6cd8fce1d41fef`
 (sha256 über `sha256sum` aller Dateien in `src/ scripts/ tests/ bin/ index.html
 package.json vite.config.js Dockerfile docker-compose.yml`). Umgebung: Node v24.18.1, npm 11.16.0,
 Chromium 161.0.8219.4 (Playwright 1.66.1), Linux Mint.

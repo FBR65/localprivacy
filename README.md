@@ -57,6 +57,7 @@ markiert der Mensch nach.
 18. [Abhängigkeiten und Lizenzen](#abhängigkeiten-und-lizenzen)
 19. [Mitwirken](#mitwirken)
 20. [Offene Punkte](#offene-punkte)
+21. [Danksagung / Note of Thanks](#danksagung--note-of-thanks)
 
 ---
 
@@ -670,3 +671,37 @@ Das ist eine technische Zuordnung, keine Rechtsberatung.
 - Verpackung als npm-Paket (`@localprivacy/core` + `localprivacy`-CLI): der Kern
   ist plattformneutral und bereits als ESM-Bibliothek baubar (68 KB, in Node
   lauffähig). Details in [`PACKAGING.md`](PACKAGING.md).
+
+---
+
+## Danksagung / Note of Thanks
+
+Dieses Werkzeug wäre nicht entstanden, ohne einen Artikel, der eine unbequeme
+Frage stellt: **Warum schickt man vertrauliche Daten an ein Modell, damit es sie
+entfernt — also an genau die Instanz, der man nicht traut?**
+
+**Andrea Belvedere**, *I Built a Privacy Tool for AI Without Using AI* (Medium,
+Dezember 2026) — <https://andreabelvedere.medium.com/i-built-a-privacy-tool-for-ai-without-using-ai-56d40d8d9823>
+
+Der Artikel beschreibt mit **NodeAI Privacy Shield**
+(<https://www.nodeai.it/privacy-shield/>) ein Werkzeug, das ohne jede
+Modellinferenz auskommt: deterministische Mustererkennung, Pseudonymisierung mit
+Etiketten, das Mapping bleibt im Browserspeicher, der Rückweg stellt die Antwort
+wieder her. Der Kerngedanke — „manchmal reichen ein paar hundert Zeilen
+deterministischer Code" — ist die Grundlage von Lauf 1 und des Restore-Pfads hier.
+
+Übernommen habe ich die Architektur der reversiblen Pseudonymisierung, die
+Etiketten-Konvention `[TYP_NN]`, die Idee der Rest-Redundanzprüfung und den
+Review-Schritt vor dem Kopieren. Ergänzt habe ich das, was mir für deutsche
+Dokumente fehlte: Prüfsummenverfahren (IBAN mod-97, USt-IdNr. nach ISO 7064),
+einen zweiten, unabhängigen Detektor (GLiNER als ONNX), satzweise Inferenz, den
+Merge mit Provenienz statt einer einzelnen Regelliste, PDF/DOCX-Import und die
+Verpackung als CLI bzw. Container.
+
+Danke für das Teilen des Ansatzes — und für die Ehrlichkeit, die Grenzen
+deterministischer Erkennung im selben Text zu benennen.
+
+Ebenso Dank an die Projekte, auf denen die Laufzeit steht: **KoliBri** (Public UI /
+ITZBund) für die barrierefreie Oberfläche, **ONNX Runtime** und
+**GLiNER** für die lokale Erkennung, **PDF.js** für die Textextraktion.
+Lizenzhinweise: [`THIRD_PARTY-NOTICES.md`](THIRD_PARTY-NOTICES.md).

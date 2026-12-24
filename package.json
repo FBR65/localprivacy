@@ -4,7 +4,7 @@
   "description": "Lokale Pseudonymisierung für KI-Chats: deterministische Regeln + GLiNER (ONNX), beide auf dem Originaltext, mit Merge und Reversibilität.",
   "license": "MIT",
   "author": {
-    "name": "FBR65",
+    "name": "Frank Reis",
     "email": "fbr65@duck.com"
   },
   "repository": {
