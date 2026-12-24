@@ -18,6 +18,7 @@ const BASE = args.url || 'http://localhost:4173';
 const TIMEOUT = Number(args.timeout || 240_000);
 const DOCX = resolve('tests/fixtures/kuendigung.docx');
 const PDF = resolve('tests/fixtures/kuendigung.pdf');
+const TXT = resolve('tests/fixtures/zahlendreher.txt');
 
 const browser = await chromium.launch({
   headless: !('headful' in args),
@@ -180,6 +181,55 @@ try {
   });
   step('import:pdf-status', { detail: (await page.textContent('#filestatus')).trim() });
 
+  /* ------------------------------------------- Verdachtsprüfung (Zahlendreher) */
+
+  await page.setInputFiles('#file input[type=file]', TXT);
+  await page.waitForFunction(
+    () => (document.getElementById('source')._value || '').includes('0532 0130 01'),
+    null,
+    { timeout: 30_000 },
+  );
+  await page.click('#scan button');
+  await page.waitForFunction(
+    () => !document.getElementById('step2').hidden &&
+      /Bereiche|Hinweis/.test(document.getElementById('scanstatus').textContent),
+    null,
+    { timeout: TIMEOUT },
+  );
+
+  const suspectState = await page.evaluate(() => {
+    const list = document.getElementById('suspects-list');
+    return {
+      visible: !document.getElementById('suspects').hidden,
+      items: [...list.querySelectorAll('li')].map((li) => ({
+        value: li.querySelector('.val')?.textContent,
+        why: li.querySelector('.why')?.textContent,
+        action: li.querySelector('button')?.textContent,
+      })),
+      residual: document.getElementById('residual').textContent,
+    };
+  });
+  step('suspects:listed', {
+    detail: `${suspectState.items.length} Verdachtsstellen`,
+    items: suspectState.items.map((i) => `${i.value} (${i.why})`),
+  });
+
+  // Erste Verdachtsstelle übernehmen
+  const adopted = await page.evaluate(() => {
+    document.querySelector('#suspects-list li button').click();
+    const before = window.__localprivacy.state.suspects.length;
+    return {
+      remaining: before,
+      pseudo: document.getElementById('pseudo')._value,
+      residual: document.getElementById('residual').textContent,
+    };
+  });
+  await page.waitForTimeout(150);
+  step('suspects:adopted', {
+    detail: `verbleibend: ${adopted.remaining} · im Text noch sichtbar: ${adopted.pseudo.includes('0532 0130 01')}`,
+    residual: adopted.residual,
+  });
+
   report.summary = {
     webgpu,
     provider: await page.evaluate(
@@ -196,6 +246,10 @@ try {
     manualNameRemoved: !manual.stillVisible,
     restoredLooksOriginal: restored.includes('Mario Rossi') && restored.includes('2.500,00 €'),
     leakedTags,
+    suspectsFound: suspectState.items.length,
+    suspectTypes: suspectState.items.map((i) => i.why),
+    suspectAdoptedRemoved: !adopted.pseudo.includes('0532 0130 01'),
+    residualWarnsOnSuspects: /verdächtige Stellen/.test(adopted.residual),
   };
   report.pseudo = pseudo;
   report.restoredHead = restored.slice(0, 400);
@@ -214,6 +268,8 @@ try {
     restored.includes('Mario Rossi') &&
     !manual.stillVisible &&
     controls.models > 0 &&
+    suspectState.items.length === 3 &&
+    report.summary.suspectAdoptedRemoved &&
     report.summary.pdfTextExtracted &&
     report.summary.pdfDiffersFromDocx &&
     report.summary.importInvalidatesHits &&

@@ -154,3 +154,35 @@ pro Seite, 1–2 % Zeichenfehler) — sondern die Fehlerrichtung:
 
 Der Spike bleibt im Repo (`spike/paddle-ocr/`, eigenes `package.json`), damit die
 Messung wiederholbar ist, ohne die Abhängigkeiten des Hauptprojekts anzufassen.
+
+## Nachtrag 4: Verdachtsbasierte Zweitprüfung (24.12.2026)
+
+**Anlass.** Aus dem OCR-Spike (Nachtrag 3) und aus einem Testfall: `scanDeterministic`
+wertet nur, was eine Prüfung besteht. Eine IBAN mit einem Zahlendreher, eine
+USt-IdNr. mit falscher Prüfziffer, ein 31.02.2026 — alles **kein Treffer**, also
+unverändert im Text, der an die KI geht. Der Fehler ist unsichtbar, weil die
+Trefferzahl unauffällig bleibt.
+
+**Anforderung.** Eine zweite Prüfung meldet solche Stellen getrennt von Treffern,
+mit Grund, und ersetzt sie **nicht** automatisch.
+
+| Aspekt | Festlegung |
+|---|---|
+| Typen | IBAN (mod-97), USt-IdNr. (ISO 7064), Datum (Kalender) — nur Typen mit echter Prüfung |
+| Ausgabe | `{type, value, start, end, reason}`, sortiert, überlappungsfrei |
+| Automatische Ersetzung | **nein.** Ein Verdacht ist unbestätigt; automatisches Schwärzen würde bei jedem Zahlendreher im Fließtext falsche Löcher erzeugen |
+| Erledigt-Kriterium | ein Treffer muss den Verdacht **vollständig** abdecken — teilweise Überlappung reicht nicht |
+| Oberfläche | eigener Block „Verdacht — nicht gewertet" mit Grund und Aktion „trotzdem schützen" (wird manueller Treffer, Rang 4) |
+| Rest-Prüfung | nach der Pseudonymisierung wird erneut geprüft; verbleibende Verdachtsstellen werden im Warnhinweis genannt |
+
+**Nebenbefund, der mitbehoben wurde.** Ohne Reservierung IBAN-förmiger
+Zeichenketten zerschnitt die Telefon-Regel eine ungültige IBAN in
+`DE89 3704` + Nummernfragment; der Rest war zu kurz, um als Verdacht erkannt zu
+werden. Seitdem reserviert `scanDeterministic` IBAN-förmige Bereiche (Regel mit
+`reserve: true`, kein Treffer), bevor andere Regeln laufen.
+
+**Zwei weitere Regel-Fehler, die der neue Testfall aufdeckte.** Beide Regeln für
+Aktenzeichen und Kundennummer hatten ein `i`-Flag, das auch den *Wert* case-
+insensitiv machte (`AKTENZEICHEN: "12 C 345/26 und betrifft die"`). Und die
+Firmen-Regel lief über das Satzende (`"Muster GmbH. Die Rossi S.r.l."`). Beide
+sind mit Regressionstests behoben.

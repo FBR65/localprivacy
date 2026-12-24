@@ -108,6 +108,7 @@ Deshalb zwei Schichten, nicht eine: Präzision wo möglich, Recall wo nötig.
 | **1** | Regelwerk (12 Regeln) + Prüfsummenverfahren (IBAN mod-97, USt-IdNr. ISO 7064, Kalenderprüfung) | Treffer mit exakten Zeichen-Offsets | keins |
 | **2** | GLiNER `gliner_multi_pii-v1` (mDeBERTa-v3-base, int8-ONNX) über `onnxruntime-web`, satzweise Inferenz | Treffer mit exakten Zeichen-Offsets | keins (Gewichte lokal) |
 | **3** | Merge: Vereinigung beider Listen, Überlappungen nach Rang und Länge aufgelöst | Liste mit Herkunft `R`/`G`/`R+G`/`M` | keins |
+| **4** | Verdachtsprüfung: was wie PII aussieht, die Prüfung aber nicht besteht | separate Liste, **nicht** ersetzt | keins |
 
 Beide Läufe sehen **denselben Originaltext**. Sie werden nicht verkettet — das ist
 der entscheidende Punkt: ein Lauf auf dem Ergebnis des anderen würde Fehler des
@@ -232,6 +233,8 @@ möglich, gibt die Oberfläche aber im Netzwerk frei — die Datenschutz-Eigensc
 4. **Nachmarkieren.** Was kein Detektor findet — indirekte Identifikatoren, kuriose
    Namen, interne Projektnamen — im Originaltext markieren, Typ wählen, übernehmen.
    Manuelle Treffer haben den höchsten Rang und überschreiben alles andere.
+   Derselbe Weg steht für **Verdachtsstellen** bereit („trotzdem schützen"): dort
+   steht etwas, das wie eine IBAN aussieht, die Prüfsumme aber nicht besteht.
 5. **Kopieren** und in die Chat-Anwendung einfügen. Dort ergänzen:
 
    > Behalte alle Platzhalter der Form `[TYP_NN]` unverändert bei, auch die
@@ -340,6 +343,36 @@ Die Inferenz läuft in Batches über Sätze; die Offsets werden anschließend um
 Satzanfang zurückverschoben. Treffer, die nur aus Anrede, Titel oder Füllwort
 bestehen („Frau Dr.“, „Sehr geehrte“), verwirft der Rauschfilter — ein Modell
 kennt keine Ankerregel.
+
+### Verdachtsbasierte Zweitprüfung
+
+Lauf 1 wertet nur, was eine Prüfung besteht — und genau darin liegt eine Lücke:
+Eine IBAN mit einer falschen Ziffer ist **kein Treffer** und bleibt im Text
+stehen, der an die KI geht. Dasselbe gilt für eine USt-IdNr. mit falscher
+Prüfziffer und für ein Datum, das es nicht gibt.
+
+Die Zweitprüfung meldet diese Fälle getrennt, mit Grund:
+
+| Typ | Meldung |
+|---|---|
+| IBAN | „sieht wie eine IBAN aus, Prüfsumme (mod-97) stimmt nicht" |
+| USt-IdNr. | „sieht wie eine USt-IdNr. aus, Prüfziffer (ISO 7064) stimmt nicht" |
+| Datum | „sieht wie ein Datum aus, existiert aber nicht" |
+
+Sie ersetzt **nichts**. Ein Verdacht ist per Definition unbestätigt; automatisch
+zu schwärzen würde bei jedem Zahlendreher im Fließtext falsche Löcher erzeugen und
+die Trefferliste entwerten. Stattdessen: eigener Block in der Oberfläche mit
+einem Klick „trotzdem schützen" (wird zum manuellen Treffer mit höchstem Rang),
+und ein Warnhinweis, wenn nach der Pseudonymisierung noch Verdachtsstellen im
+Text stehen.
+
+Zwei Regeln, die dabei zählen:
+
+- Ein Verdacht gilt als erledigt, wenn ein Treffer ihn **vollständig** abdeckt.
+  Teilweise Überlappung reicht nicht — dort bleibt ein Rest sichtbar.
+- IBAN-förmige Zeichenketten werden vor allen anderen Regeln reserviert, damit
+  keine Regel sie zerschneidet. Ohne diese Reservierung griff die Telefon-Regel
+  in `DE89 3704 0044 0532 0130 01` und ließ `DE89 3704` im Klartext stehen.
 
 ### Nachbearbeitung
 
@@ -491,7 +524,7 @@ Modell zu verlassen.
 ## Tests und Qualitätssicherung
 
 ```bash
-npm test                # 97 Unit-Tests, 11 Dateien
+npm test                # 112 Unit-Tests, 12 Dateien
 npm run test:coverage   # Coverage (src/core: 85 % Statements, 81 % Branches)
 npm run mutate          # 12 handgeschriebene Mutanten — alle müssen sterben
 npm run fixtures        # Testdateien (PDF/DOCX) reproduzierbar neu erzeugen
@@ -541,16 +574,17 @@ LocalPrivacy/
 │   ├── main.js                KoliBri registrieren, dann UI starten
 │   ├── style.css              Layout + eigene Elemente (Tabelle, Kacheln, Pillen)
 │   ├── core/                  plattformneutral, ohne DOM-Abhängigkeit
-│   │   ├── rules.js  checksums.js      Lauf 1
+│   │   ├── rules.js  checksums.js  suspects.js   Lauf 1 + Zweitprüfung
 │   │   ├── gliner.js chunk.js postfilter.js labels.js   Lauf 2
 │   │   ├── merge.js pipeline.js        Lauf 3
 │   │   ├── pseudonymize.js restore.js  Etiketten und Rückweg
 │   │   ├── extract.js                  Dokumentimport
+│   │   ├── suspects.js                 Verdachtsbasierte Zweitprüfung
 │   │   └── paths.js                    Pfad-Auflösung + Ausbruchsschutz (Server)
 │   └── ui/app.js              Zustand und Interaktion
 ├── .github/workflows/ci.yml   Tests, Build, Größenprüfung für dist/
 ├── spike/paddle-ocr/          Mess-Spike OCR (eigenes package.json, nicht Teil der App)
-├── tests/                     97 Tests + Fixtures (PDF/DOCX)
+├── tests/                     112 Tests + Fixtures (PDF/DOCX/TXT)
 ├── scripts/
 │   ├── fetch-model.mjs        Gewichte + Tokenizer, mit SHA-256-Manifest
 │   ├── copy-assets.mjs        ONNX-WASM, PDF.js-Worker, Standardfonts

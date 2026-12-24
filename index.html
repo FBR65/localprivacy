@@ -103,6 +103,16 @@
         <tbody></tbody>
       </table>
 
+      <div id="suspects" hidden>
+        <h3>Verdacht — nicht gewertet</h3>
+        <p class="muted">
+          Diese Stellen sehen wie personenbezogene Daten aus, bestehen aber die Prüfung
+          nicht (Prüfsumme, Kalender). Lauf 1 lässt sie deshalb absichtlich stehen —
+          hier entscheidest du, ob sie geschützt werden sollen.
+        </p>
+        <ul class="suspects" id="suspects-list"></ul>
+      </div>
+
       <div class="row">
         <kol-button id="copy" _label="Pseudonymisierten Text kopieren" _variant="primary"></kol-button>
         <kol-button id="download" _label="Mapping als JSON" _variant="secondary"></kol-button>

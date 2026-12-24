@@ -62,6 +62,18 @@ const MUTANTS = [
     to: 'const overlap = 0;',
   },
   {
+    file: 'src/core/suspects.js',
+    name: 'Zweitprüfung verwirft die Prüfung (meldet auch Gültiges)',
+    from: '      if (rule.when && !rule.when(value, m)) continue; // Prüfung bestanden → kein Verdacht',
+    to: '      if (false) continue;',
+  },
+  {
+    file: 'src/core/rules.js',
+    name: 'IBAN-Form nicht mehr reserviert (Telefon zerschneidet sie)',
+    from: '      if (rule.reserve) continue; // nur Bereich schützen, keinen Treffer melden',
+    to: '      if (false) continue;',
+  },
+  {
     file: 'src/core/postfilter.js',
     name: 'Rausch-Filter abgeschaltet',
     from: '  return (hits || []).filter((h) => !isNoiseSpan(h?.value));',

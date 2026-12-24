@@ -50,16 +50,16 @@ Treffer dabei verworfen) — 9 Etiketten, 0 Reste, 0 fremde Requests, 0 Errors,
 ## Gauntlet — letzter frischer Lauf
 
 Alles unten stammt aus Läufen **nach** der letzten Code-Änderung.
-Source-State: Tree-Hash `2b201a76dd06045e88259b371108aecedc992ce1d2d3e83a4a6cd8fce1d41fef`
+Source-State: Tree-Hash `1107865d88be3d9756cab1cdedb53748261f378a1b09285afdf300800ab7f45c`
 (sha256 über `sha256sum` aller Dateien in `src/ scripts/ tests/ bin/ index.html
 package.json vite.config.js Dockerfile docker-compose.yml`). Umgebung: Node v24.18.1, npm 11.16.0,
 Chromium 161.0.8219.4 (Playwright 1.66.1), Linux Mint.
 
 | Layer | Kommando | Ergebnis |
 |---|---|---|
-| Testsuite | `npx vitest run` | **11 Dateien, 97 Tests, 97 passed** |
-| Coverage `src/core` | `npx vitest run --coverage` | **86,3 % Statements**, 81,42 % Branches, 91,3 % Functions; gesamt 74,71 % |
-| Mutation (handgeschrieben) | `node scripts/mutate.mjs` | **12/12 getötet** |
+| Testsuite | `npx vitest run` | **12 Dateien, 112 Tests, 112 passed** |
+| Coverage `src/core` | `npx vitest run --coverage` | **87,26 % Statements**, 81,81 % Branches, 92,15 % Functions; gesamt 73,79 % |
+| Mutation (handgeschrieben) | `node scripts/mutate.mjs` | **14/14 getötet** |
 | Build | `npm run build` | erfolgreich, ~3,3 s; `dist/` **16 MB** (vorher 416 MB) |
 | Echte Ausführung (Browser, gegen **CLI-Server**) | `node scripts/verify-browser.mjs --url=http://127.0.0.1:4199` | **`ok: true`**, 12 Schritte, Screenshots `artifacts/browser-result.png`, `artifacts/browser.png` |
 | Fremde Origins während Import + Scan | im Browserlauf mitgemessen | **0** |
@@ -247,6 +247,30 @@ R    Firma        Rossi Immobiliare S.r.l.
   habe kein axe/Lighthouse-Audit der Gesamtseite gefahren. Die Treffer-Tabelle ist
   eine native Tabelle mit `<th scope>`; die Checkboxen haben Labels über
   `_label` + `_hideLabel`.
+
+## Verdachtsbasierte Zweitprüfung (umgesetzt)
+
+Anlass war die Lücke, die der OCR-Spike zeigte: `scanDeterministic` wertet nur, was
+eine Prüfung besteht, also bleibt eine IBAN mit Zahlendreher unverändert im Text.
+Seit Spec-Nachtrag 4 gibt es eine zweite Prüfung, die solche Stellen **meldet statt
+ersetzt**.
+
+| Nachweis | Ergebnis |
+|---|---|
+| `tests/suspects.test.js` | 11 Tests: IBAN mit falscher Prüfsumme, OCR-Fall (verlorene Ziffer), USt-IdNr., unmögliches Datum, kein Rauschen bei gültigen Daten, Erledigt-Kriterium |
+| Browserlauf (`suspects:listed`) | 3 Verdachtsstellen mit Grund, nicht in der Trefferliste |
+| Browserlauf (`suspects:adopted`) | Übernahme entfernt die Stelle aus dem Text; 2 verbleiben |
+| Browserlauf (`residualWarnsOnSuspects`) | Warnung nennt die verbleibenden Typen (USt-IdNr., Datum) |
+| Mutation | 14/14 getötet, darunter „Zweitprüfung meldet auch Gültiges" und „IBAN-Form nicht reserviert" |
+
+**Drei Fehler, die dieser Schritt aufdeckte** (alle mit Regressionstest behoben):
+
+1. **Die Telefon-Regel zerschnitt ungültige IBANs.** Übrig blieb `DE89 3704` — zu
+   kurz für die Zweitprüfung, also schwieg sie genau im Zielfall. Fix:
+   IBAN-förmige Bereiche werden reserviert, bevor andere Regeln laufen.
+2. **`AKTENZEICHEN` und `KUNDENNUMMER` hatten ein `i`-Flag auf dem Wert**, nicht nur
+   auf dem Anker: `Az. 12 C 345/26 und betrifft die` wurde als Aktenzeichen erfasst.
+3. **Die Firmen-Regel lief über das Satzende** (`Muster GmbH. Die Rossi S.r.l.`).
 
 ## Spike: PaddleOCR (gemessen, nicht integriert)
 

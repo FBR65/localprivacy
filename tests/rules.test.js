@@ -28,6 +28,15 @@ describe('scanDeterministic — strukturierte Identifikatoren', () => {
     expect(types(bad)).not.toContain('IBAN');
   });
 
+  it('zerschneidet eine IBAN mit falscher Prüfsumme nicht in Fragmente', () => {
+    // Regression: vor der Reservierung IBAN-förmiger Zeichenketten griff TELEFON
+    // in "DE89 3704 0044 0532 0130 01" und ließ "DE89 3704" im Klartext stehen.
+    const text = 'Konto DE89 3704 0044 0532 0130 01 und DE89 3704 0044 0532 0130 00.';
+    const hits = scanDeterministic(text);
+    expect(hits.map((h) => h.type)).toEqual(['IBAN']);
+    expect(hits[0].value).toBe('DE89 3704 0044 0532 0130 00');
+  });
+
   it('erkennt E-Mail-Adressen', () => {
     expect(values(scanDeterministic('Mail an mario.rossi@example.org bitte'))).toContain(
       'mario.rossi@example.org',
@@ -52,6 +61,18 @@ describe('scanDeterministic — strukturierte Identifikatoren', () => {
     expect(values(scanDeterministic('Kundennummer: K-88231'))).toContain('K-88231');
   });
 
+  it('beendet ein Aktenzeichen am Ende des Werts, nicht am Satzende', () => {
+    // Regression: mit dem i-Flag wurde "12 C 345/26 und betrifft die" erfasst.
+    const text = 'Der Vorgang läuft unter Az. 12 C 345/26 und betrifft die Muster GmbH.';
+    const az = scanDeterministic(text).find((h) => h.type === 'AKTENZEICHEN');
+    expect(az.value).toBe('12 C 345/26');
+  });
+
+  it('erkennt auch kleingeschriebene Anker', () => {
+    expect(types(scanDeterministic('siehe az. 12 C 345/26'))).toContain('AKTENZEICHEN');
+    expect(values(scanDeterministic('ref. 2026-0042'))).toContain('2026-0042');
+  });
+
   it('erkennt Straßenadressen mit Hausnummer und PLZ', () => {
     const hits = scanDeterministic('Lieferung an die Musterstraße 12, 10115 Berlin.');
     expect(types(hits)).toContain('ADRESSE');
@@ -63,6 +84,12 @@ describe('scanDeterministic — strukturierte Identifikatoren', () => {
   it('erkennt Firmen über ihre Rechtsform', () => {
     expect(values(scanDeterministic('Die Muster GmbH zahlt'))).toContain('Muster GmbH');
     expect(values(scanDeterministic('Die Rossi S.r.l. zahlt'))).toContain('Rossi S.r.l.');
+  });
+
+  it('nimmt den Satzpunkt nicht in die Firmierung auf', () => {
+    const text = 'Die Muster GmbH. Die Rossi S.r.l.';
+    const firmen = scanDeterministic(text).filter((h) => h.type === 'FIRMA');
+    expect(firmen.map((h) => h.value)).toEqual(['Muster GmbH', 'Rossi S.r.l.']);
   });
 
   it('lässt eine Firmenbezeichnung nicht über Zeilenumbrüche laufen', () => {

@@ -125,3 +125,31 @@ code {
 footer { color: var(--lp-muted); font-size: 13px; margin: 22px 0 40px; }
 
 [hidden] { display: none !important; }
+
+/* Verdachtsstellen: bewusst unaufdringlich, aber sichtbar. */
+ul.suspects { list-style: none; margin: 8px 0 14px; padding: 0; }
+ul.suspects li {
+  display: flex;
+  gap: 10px;
+  align-items: baseline;
+  flex-wrap: wrap;
+  padding: 7px 10px;
+  border: 1px solid var(--lp-amber-soft);
+  border-left: 3px solid var(--lp-amber);
+  border-radius: 8px;
+  background: #fffdf6;
+  margin-bottom: 6px;
+  font-size: 14px;
+}
+ul.suspects .val { font-family: ui-monospace, monospace; overflow-wrap: anywhere; }
+ul.suspects .why { color: var(--lp-muted); font-size: 12px; flex: 1 1 220px; }
+button.link {
+  background: none;
+  border: none;
+  padding: 0;
+  font: 600 13px system-ui, sans-serif;
+  color: var(--lp-accent);
+  text-decoration: underline;
+  cursor: pointer;
+}
+button.link:hover { color: #3b23a4; }

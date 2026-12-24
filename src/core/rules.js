@@ -14,7 +14,7 @@ import { ibanValid, deVatIdValid, dateValid } from './checksums.js';
 const STOPWORDS =
   'Die|Der|Das|Den|Dem|Ein|Eine|Einer|Eines|Für|Von|Vom|Bei|Mit|Und|Oder|Im|In|Am|An|Zur|Zum|Aus|Auf|Als|Nach|Über|Unter';
 
-/** @typedef {{type:string, rank:number, re:RegExp, capture?:number, validate?:(value:string, m:RegExpMatchArray)=>boolean}} Rule */
+/** @typedef {{type:string, rank?:number, re:RegExp, capture?:number, reserve?:boolean, validate?:(value:string, m:RegExpMatchArray)=>boolean}} Rule */
 
 /** @type {Rule[]} */
 export const RULES = [
@@ -23,6 +23,15 @@ export const RULES = [
     rank: 3,
     re: /\b[A-Z]{2}\d{2}(?:[ ]?[A-Z0-9]){11,30}\b/gd,
     validate: (v) => ibanValid(v),
+  },
+  {
+    // Kein Treffer, nur Reservierung: Eine IBAN-förmige Zeichenkette gehört
+    // keiner anderen Regel. Sonst zerschneidet z. B. TELEFON eine IBAN mit
+    // falscher Prüfsumme in "DE89 3704" + Nummernfragment, und weder die
+    // Zweitprüfung noch der Mensch sieht den Zusammenhang.
+    type: 'IBAN',
+    reserve: true,
+    re: /\b[A-Z]{2}\d{2}(?:[ ]?[A-Z0-9]){11,30}\b/gd,
   },
   {
     type: 'EMAIL',
@@ -37,13 +46,16 @@ export const RULES = [
   {
     type: 'AKTENZEICHEN',
     rank: 3,
-    re: /\b(?:Az\.?|Aktenzeichen|Geschäftszeichen|Gesch\.?-?Z\.?|Ref\.?|Rif\.?|Pratica|Ticket|Vorgang)[\s:.-]+([A-Z0-9][A-Z0-9./-]{1,}(?:[ ][A-Z0-9./-]{1,}){0,5})/gdi,
+    // Bewusst ohne `i`-Flag: sonst frisst der Wert Kleinschreibung
+    // ("Az. 12 C 345/26 und betrifft die"). Nur der Anker ist case-tolerant.
+    re: /\b(?:[Aa]z\.?|[Aa]ktenzeichen|[Gg]eschäftszeichen|[Gg]esch\.?-?[Zz]\.?|[Rr]ef\.?|[Rr]if\.?|[Pp]ratica|[Tt]icket|[Vv]organg)[\s:.-]+([A-Z0-9][A-Z0-9./-]*(?:[ ][A-Z0-9][A-Z0-9./-]*){0,5})/gd,
     capture: 1,
   },
   {
     type: 'KUNDENNUMMER',
     rank: 3,
-    re: /\b(?:Kunden(?:nummer|-?Nr\.?)?|Kd\.?-?Nr\.?|Personal(?:nummer|-?Nr\.?)?|Vertrags(?:nummer|-?Nr\.?)?|Versicherungs(?:nummer|-?Nr\.?)?|Mandanten(?:nummer|-?Nr\.?)?|Mitglieds(?:nummer|-?Nr\.?)?)(?:\s*(?:lautet|ist))?\s*[:#=]?\s*([A-Z0-9][A-Z0-9./-]*[A-Z0-9])/gdi,
+    // Ebenfalls ohne `i`: der Wert ist eine Nummer, kein Wort.
+    re: /\b(?:[Kk]unden(?:nummer|-?[Nn]r\.?)?|[Kk]d\.?-?[Nn]r\.?|[Pp]ersonal(?:nummer|-?[Nn]r\.?)?|[Vv]ertrags(?:nummer|-?[Nn]r\.?)?|[Vv]ersicherungs(?:nummer|-?[Nn]r\.?)?|[Mm]andanten(?:nummer|-?[Nn]r\.?)?|[Mm]itglieds(?:nummer|-?[Nn]r\.?)?)(?:\s*(?:lautet|ist))?\s*[:#=]?\s*([A-Z0-9][A-Z0-9./-]*[A-Z0-9])/gd,
     capture: 1,
     // "Kundennummer lautet Müller" ist keine Nummer: eine Ziffer muss drin sein.
     validate: (v) => /\d/.test(v),
@@ -75,8 +87,12 @@ export const RULES = [
     rank: 2,
     re: new RegExp(
       `(?!\\b(?:${STOPWORDS})\\b)\\b[A-ZÄÖÜ][\\p{L}0-9&'’-]*` +
-        `(?:[ \\t]+(?:[A-ZÄÖÜ][\\p{L}0-9&'’.-]*|&|Co\\.|und)){0,4}` +
-        `[ \\t]+(?:GmbH|mbH|AG|KG|OHG|GbR|UG|SE|e\\.\\s?V\\.|S\\.\\s?r\\.\\s?l\\.|S\\.\\s?p\\.\\s?A\\.|SRL|SAS|Ltd\\.?|Inc\\.?)\\.?`,
+        // Zwischentokens ohne Punkt: sonst läuft die Firmierung über das
+        // Satzende hinweg ("Muster GmbH. Die Rossi S.r.l.").
+        `(?:[ \\t]+(?:[A-ZÄÖÜ][\\p{L}0-9&'’-]*|&|Co\\.|und)){0,4}` +
+        // Kein abschließendes `\\.?`: der Satzpunkt gehört nicht zur Firmierung.
+        // Rechtsformen mit Punkt (S.r.l., S.p.A.) bringen ihn selbst mit.
+        `[ \\t]+(?:GmbH|mbH|AG|KG|OHG|GbR|UG|SE|e\\.\\s?V\\.|S\\.\\s?r\\.\\s?l\\.|S\\.\\s?p\\.\\s?A\\.|SRL|SAS|Ltd\\.?|Inc\\.?)`,
       'gu',
     ),
   },
@@ -123,6 +139,7 @@ export function scanDeterministic(text) {
       }
       if (blocked) continue;
       taken.fill(1, start, end);
+      if (rule.reserve) continue; // nur Bereich schützen, keinen Treffer melden
       hits.push({
         type: rule.type,
         value,

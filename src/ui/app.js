@@ -6,6 +6,7 @@ import { extractText, kindOf } from '../core/extract.js';
 import { ENTITY_PROMPTS, typeLabel } from '../core/labels.js';
 import { createModelDetector, hasWebGPU } from '../core/gliner.js';
 import { runPipeline as runLayers } from '../core/pipeline.js';
+import { scanSuspects } from '../core/suspects.js';
 
 const $ = (id) => document.getElementById(id);
 const el = {
@@ -23,6 +24,8 @@ const el = {
   merged: $('merged'),
   listRegex: $('list-regex'),
   listModel: $('list-model'),
+  suspects: $('suspects'),
+  suspectsList: $('suspects-list'),
   manualtype: $('manualtype'),
   manualAdd: $('manualAdd'),
   copy: $('copy'),
@@ -50,6 +53,7 @@ const state = {
   text: '',
   result: null,
   manual: [],
+  suspects: [],
   checked: new Set(),
   mapping: new Map(),
   detector: null,
@@ -79,6 +83,7 @@ function set(node, props) {
 function invalidate() {
   state.result = null;
   state.manual = [];
+  state.suspects = [];
   state.checked = new Set();
   state.mapping = new Map();
   el.step2.hidden = true;
@@ -329,7 +334,15 @@ function render(elapsed) {
   fillHits(el.listRegex, result.regexHits);
   fillHits(el.listModel, result.modelHits);
 
+  // Zweitprüfung: was wie PII aussieht, die Prüfung aber nicht besteht.
+  // Treffer aus Lauf 1/2 und manuelle Markierungen gelten als erledigt.
+  state.suspects = scanSuspects(
+    state.text,
+    [...result.merged, ...state.manual].map(({ start, end }) => ({ start, end })),
+  );
+
   renderMerged();
+  renderSuspects();
 
   if (result.errors.length) {
     status(el.scanstatus, `Hinweis: ${result.errors.join(' · ')}`, 'warn');
@@ -400,6 +413,43 @@ function renderMerged() {
   applyPseudonymization();
 }
 
+/* ------------------------------------------------------- Verdachtsstellen */
+
+function renderSuspects() {
+  const list = state.suspects;
+  el.suspects.hidden = list.length === 0;
+  el.suspectsList.replaceChildren();
+
+  for (const suspect of list) {
+    const li = document.createElement('li');
+
+    const val = document.createElement('span');
+    val.className = 'val';
+    val.textContent = suspect.value;
+
+    const why = document.createElement('span');
+    why.className = 'why';
+    why.textContent = `${typeLabel(suspect.type)}: ${suspect.reason}`;
+
+    const action = document.createElement('button');
+    action.type = 'button';
+    action.className = 'link';
+    action.textContent = `trotzdem als ${typeLabel(suspect.type)} schützen`;
+    action.onclick = () => {
+      addManualHit({
+        type: suspect.type,
+        value: suspect.value,
+        start: suspect.start,
+        end: suspect.end,
+      });
+      status(el.scanstatus, `„${suspect.value}“ als ${typeLabel(suspect.type)} übernommen.`, 'ok');
+    };
+
+    li.append(val, why, action);
+    el.suspectsList.append(li);
+  }
+}
+
 /* ------------------------------------------------------------ Pseudonymisierung */
 
 function applyPseudonymization() {
@@ -417,14 +467,22 @@ function applyPseudonymization() {
   }
 
   const left = scanDeterministic(pseudo);
-  if (left.length) {
-    status(
-      el.residual,
-      `Achtung: im Ergebnis stehen noch ${left.length} mögliche Daten (${[
-        ...new Set(left.map((h) => typeLabel(h.type))),
-      ].join(', ')}). Prüfe den Text.`,
-      'warn',
-    );
+  const leftSuspects = scanSuspects(pseudo);
+  if (left.length || leftSuspects.length) {
+    const parts = [];
+    if (left.length) {
+      parts.push(
+        `${left.length} mögliche Daten (${[...new Set(left.map((h) => typeLabel(h.type)))].join(', ')})`,
+      );
+    }
+    if (leftSuspects.length) {
+      parts.push(
+        `${leftSuspects.length} verdächtige Stellen (${[
+          ...new Set(leftSuspects.map((x) => typeLabel(x.type))),
+        ].join(', ')})`,
+      );
+    }
+    status(el.residual, `Achtung: im Ergebnis stehen noch ${parts.join(' und ')}. Prüfe den Text.`, 'warn');
   } else {
     status(
       el.residual,
@@ -459,19 +517,20 @@ function addManual() {
 
   const type = textOf(el.manualtype) || 'SONSTIGES';
   const at = state.text.indexOf(value, start);
-  const hit = {
-    type,
-    value,
-    start: at,
-    end: at + value.length,
-    source: 'manuell',
-    rank: 4,
-    score: 1,
-  };
+  addManualHit({ type, value, start: at, end: at + value.length });
+  status(el.scanstatus, `„${value}“ als ${typeLabel(type)} markiert.`, 'ok');
+}
+
+/** Ein manueller Treffer — aus der Textauswahl oder aus einer Verdachtsstelle. */
+function addManualHit({ type, value, start, end }) {
+  const hit = { type, value, start, end, source: 'manuell', rank: 4, score: 1 };
   state.manual = state.manual.filter((m) => keyOf(m) !== keyOf(hit)).concat(hit);
   state.checked.add(keyOf(hit));
+  // Der Verdacht ist damit erledigt.
+  state.suspects = state.suspects.filter(
+    (x) => !(x.type === type && x.start === start && x.end === end),
+  );
   render();
-  status(el.scanstatus, `„${value}“ als ${typeLabel(type)} markiert.`, 'ok');
 }
 
 /* ------------------------------------------------------------------ Kopieren/Export */
@@ -689,6 +748,7 @@ async function init() {
   globalThis.__localprivacy = {
     state,
     scanDeterministic,
+    scanSuspects,
     pseudonymize,
     extractText,
     entityPrompts: ENTITY_PROMPTS,
