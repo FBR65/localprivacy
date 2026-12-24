@@ -17,6 +17,35 @@ const cwd = process.cwd();
 const DATA = path.resolve(process.env.LOCALPRIVACY_DATA || 'data');
 const copied = [];
 
+const has = async (p) => {
+  try {
+    await (await import('node:fs/promises')).stat(p);
+    return true;
+  } catch {
+    return false;
+  }
+};
+
+// Idempotent und container-tauglich: In einem Image ohne node_modules (die
+// Laufzeit-Stufe hat keine Abhängigkeiten) sind die Assets bereits vorhanden.
+// Dann ist hier nichts zu tun, statt mit ENOENT abzubrechen.
+const ortDstProbe = path.join(DATA, 'ort');
+const pdfDstProbe = path.join(DATA, 'pdfjs');
+const pkgsPresent = await has(path.join(cwd, 'node_modules', 'onnxruntime-web', 'dist'));
+if (await has(ortDstProbe) && await has(pdfDstProbe)) {
+  console.log('Laufzeit-Assets sind bereits in data/ vorhanden — übersprungen.');
+  console.log('Zum Neuerzeugen data/ort und data/pdfjs entfernen und erneut ausführen.');
+  process.exit(0);
+}
+if (!pkgsPresent) {
+  console.error(
+    'node_modules/onnxruntime-web fehlt — Assets lassen sich hier nicht erzeugen.\n' +
+      'Im Container ist das normal: dort sind sie bereits gebacken.\n' +
+      'Nur die Modellgewichte nachladen: localprivacy model:fetch',
+  );
+  process.exit(1);
+}
+
 /* ---------------------------------------------------------------- ONNX Runtime */
 
 const ortSrc = path.join(cwd, 'node_modules', 'onnxruntime-web', 'dist');

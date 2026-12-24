@@ -1,0 +1,48 @@
+# LocalPrivacy per docker compose
+#
+#   docker compose up -d          → http://127.0.0.1:4173
+#   docker compose logs -f
+#   docker compose down
+#
+# Der Container ist ein reiner Dateiserver. Die Erkennung läuft im Browser
+# (WASM) — kein Text wird an den Container geschickt.
+#
+# Port bewusst nur auf 127.0.0.1 veröffentlicht: das Werkzeug ist für ein Gerät
+# gedacht, nicht als Netzdienst.
+
+services:
+  localprivacy:
+    build:
+      context: .
+      args:
+        # true  → Modellgewichte werden ins Image gebacken (~586 MB)
+        # false → schlankes Image (~221 MB), Modell kommt als Volume
+        BAKE_MODEL: 'true'
+    image: localprivacy:local
+    container_name: localprivacy
+    ports:
+      - '127.0.0.1:4173:4173'
+    restart: unless-stopped
+    init: true
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:4173/').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+      interval: 30s
+      timeout: 5s
+      start_period: 10s
+      retries: 3
+
+    # Für die schlanke Variante (BAKE_MODEL: 'false') zusätzlich einkommentieren.
+    # Wichtig: nur data/models einhängen — data/ort und data/pdfjs sind im Image
+    # gebacken und müssen zur Bibliotheksversion passen. Ein Mount auf /app/data
+    # würde sie verdecken (404 auf den Worker, PDF-Import schlägt fehl).
+    # volumes:
+    #   - ./data/models:/app/data/models

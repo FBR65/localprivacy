@@ -50,9 +50,9 @@ Treffer dabei verworfen) — 9 Etiketten, 0 Reste, 0 fremde Requests, 0 Errors,
 ## Gauntlet — letzter frischer Lauf
 
 Alles unten stammt aus Läufen **nach** der letzten Code-Änderung.
-Source-State: Tree-Hash `808f85bd3d8de7f242a25f7f35aa7eb2b6c1c3cd3990edd064476d2634951335`
+Source-State: Tree-Hash `0a17edb1ca4872a0db1089951aafbc45508933e2c8465f85e10aada98df9c85e`
 (sha256 über `sha256sum` aller Dateien in `src/ scripts/ tests/ bin/ index.html
-package.json vite.config.js`). Umgebung: Node v24.18.1, npm 11.16.0,
+package.json vite.config.js Dockerfile docker-compose.yml`). Umgebung: Node v24.18.1, npm 11.16.0,
 Chromium 161.0.8219.4 (Playwright 1.66.1), Linux Mint.
 
 | Layer | Kommando | Ergebnis |
@@ -91,6 +91,35 @@ localprivacy serve --no-open  → 127.0.0.1:4199
   --path-as-is /models/../../etc/passwd   403 "verboten"
   --path-as-is /models/..%2f..%2fetc/passwd 403
 ```
+
+### Container (Dockerfile)
+
+Gebaut und ausgeführt mit Podman 4.9.3 (Docker-CLI-Emulation):
+
+| Prüfung | Ergebnis |
+|---|---|
+| `docker build` (Multi-Stage: build → assets → runtime) | erfolgreich, ~32 s (Cache warm) |
+| Image mit gebackenem Modell | **586 MB** (Node-Alpine 55 MB + dist 16 MB + data 385 MB) |
+| Image ohne Modell (`--build-arg BAKE_MODEL=false`) | **221 MB** |
+| `docker run -p 127.0.0.1:4173:4173` | `/`, `/models/index.json`, `/ort/…jsep.wasm`, `/pdfjs/…` → je 200 |
+| Browserlauf gegen den Container | `ok: true`, 9 Treffer, Lauf 2: 2, 0 fremde Requests |
+| Browserlauf gegen das Slim-Image mit Volume | `ok: true`, 9 Treffer, `models: 1` |
+| `model:fetch` im Container in ein Volume | 349 MB, Dateien bleiben dem Host-Benutzer zugeordnet (`--userns=keep-id`) |
+| Laufzeit-Abhängigkeiten im Image | **keine** — der Server nutzt nur `node:`-Module |
+
+Drei Fehler, die erst der Container zeigte:
+
+1. **Assets-Stufe brach ab**: `copy-assets.mjs` liest aus `node_modules`, das in
+   dieser Stufe nicht existierte. Fix: `onnxruntime-web` und `pdfjs-dist` gezielt
+   aus der Build-Stufe kopieren statt des ganzen 1,1-GB-Baums.
+2. **`localprivacy setup` im Container nicht nutzbar**: Es ruft `copy-assets`
+   auf, das `node_modules` braucht. Fix: ORT-WASM und PDF.js werden immer
+   gebacken (37 MB, versionstreu), `copy-assets` ist jetzt idempotent und bricht
+   ohne `node_modules` nicht mehr ab. Nur das Modell ist optional.
+3. **Volume auf `/app/data` verdeckte die gebackenen Assets** → 404 auf den
+   ONNX-Worker, `wasm streaming compile failed`, PDF-Import lief in einen
+   Timeout. Fix: nur `data/models` einhängen; in Dockerfile, README und
+   compose-Datei entsprechend dokumentiert.
 
 ### Browserlauf im Detail (`artifacts/browser-report.json`)
 

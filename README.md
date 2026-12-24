@@ -163,6 +163,46 @@ npm run dev             # http://localhost:5180 (Modell-Assets über den Dev-Ser
 npm run preview         # dist/ auf 4173, ebenfalls mit Asset-Mount
 ```
 
+### Mit Docker
+
+```bash
+docker build -t localprivacy .
+docker run --rm -p 127.0.0.1:4173:4173 localprivacy
+# oder
+docker compose up -d
+```
+
+Image: **586 MB**, davon 349 MB Modellgewichte. `dist/`, ONNX-WASM und PDF.js
+liegen im Image; der Container braucht keine Laufzeit-Abhängigkeiten (nur Node).
+
+Schlanke Variante ohne Modell (**221 MB**), Modell als Volume:
+
+```bash
+docker build --build-arg BAKE_MODEL=false -t localprivacy:slim .
+mkdir -p data/models
+docker run --rm --userns=keep-id \
+  -v "$PWD/data/models:/app/data/models" localprivacy:slim model:fetch
+docker run -p 127.0.0.1:4173:4173 --userns=keep-id \
+  -v "$PWD/data/models:/app/data/models" localprivacy:slim
+```
+
+Zwei Punkte, die man beim Container leicht falsch macht:
+
+- **Nur `data/models` einhängen**, nie `/app/data`. Ein Mount auf das ganze
+  Verzeichnis verdeckt `data/ort` und `data/pdfjs`; dann liefert der Server 404
+  für den ONNX-Worker und der PDF-Import schlägt fehl.
+- **Port auf `127.0.0.1` veröffentlichen.** Im Container läuft der Server mit
+  `--host=0.0.0.0` (sonst ist er nicht erreichbar); `-p 4173:4173` würde ihn im
+  Netz freigeben.
+- Podman rootless braucht `--userns=keep-id`, sonst darf der Container nicht in
+  das Volume schreiben. `:U` am Mount funktioniert auch, chownt das Verzeichnis
+  aber auf die Sub-UID — danach kommt nur noch `podman unshare` heran.
+- `--init` (bzw. `init: true` in Compose) sorgt für saubere Signalweitergabe.
+
+Der Container ändert die Datenschutz-Eigenschaft nicht: Er liefert nur statische
+Dateien aus. Die Erkennung läuft im Browser des Nutzers, kein Text wird an den
+Container geschickt oder dort gespeichert.
+
 ### Kommandos
 
 | Kommando | Zweck |
@@ -482,6 +522,7 @@ Ergebnisse und die nicht gefahrenen Ebenen: [`EVIDENCE.md`](EVIDENCE.md).
 ```
 LocalPrivacy/
 ├── bin/localprivacy.mjs       CLI: serve, setup, doctor, build
+├── Dockerfile  docker-compose.yml  .dockerignore
 ├── index.html                 KoliBri-Oberfläche (Markup, CSP)
 ├── vite.config.js
 ├── src/

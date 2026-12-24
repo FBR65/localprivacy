@@ -1,0 +1,11 @@
+# Kontext klein halten: alles Große ist entweder generiert oder wird im Image erzeugt.
+node_modules
+dist
+data
+coverage
+artifacts
+.git
+.github
+*.tgz
+*.log
+.vite
